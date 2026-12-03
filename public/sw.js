@@ -1,5 +1,5 @@
 // Service worker: guarda el juego en el teléfono para abrirlo rápido y sin internet.
-const VERSION = "capibara-v4";
+const VERSION = "capibara-v5";
 const BASICOS = [
   "/juego/", "/juego/juego.js", "/juego/historia.js", "/manifest.webmanifest",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
