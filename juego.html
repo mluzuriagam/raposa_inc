@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Capibara Naranjera</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #8fd3f4; }
+    canvas { display: block; }
+
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+    .chip {
+      background: rgba(255,255,255,0.85); color: #5a3e2b; font-weight: 700;
+      padding: 8px 14px; border-radius: 50px; font-size: 1.05rem;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+
+    #pantalla {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(90,62,43,0.45); padding: 16px; z-index: 5;
+    }
+    #pantalla.oculta { display: none; }
+    .tarjeta {
+      background: linear-gradient(135deg, #ffecd2, #fcb69f); border: 6px solid white;
+      border-radius: 24px; padding: 28px 24px; text-align: center; max-width: 380px; width: 100%;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .tarjeta h1 { color: #5a3e2b; font-size: 1.7rem; margin-bottom: 12px; }
+    .tarjeta p { color: #5a3e2b; margin-bottom: 20px; line-height: 1.45; }
+    .btn {
+      font-size: 1.2rem; font-weight: bold; color: white; background: #e8590c; border: none;
+      border-radius: 50px; padding: 16px 32px; cursor: pointer;
+      box-shadow: 0 6px 0 #a63e06, 0 10px 16px rgba(0,0,0,0.2);
+    }
+    .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #a63e06; }
+    .link { display: inline-block; margin-top: 16px; color: #5a3e2b; font-size: 0.95rem; }
+
+    #joystick {
+      position: fixed; left: 24px; bottom: 28px; width: 130px; height: 130px; border-radius: 50%;
+      background: rgba(255,255,255,0.3); border: 3px solid rgba(255,255,255,0.7); z-index: 3;
+      display: none;
+    }
+    #palanca {
+      position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+      border-radius: 50%; background: rgba(255,255,255,0.9); box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    #salto {
+      position: fixed; right: 28px; bottom: 44px; width: 90px; height: 90px; border-radius: 50%;
+      border: none; background: #e8590c; color: white; font-weight: 800; font-size: 1rem;
+      box-shadow: 0 6px 0 #a63e06; z-index: 3; display: none;
+    }
+    .tactil #joystick, .tactil #salto { display: block; }
+    #ayuda { position: fixed; bottom: 10px; width: 100%; text-align: center; color: white;
+      font-size: 0.85rem; text-shadow: 0 1px 3px rgba(0,0,0,0.4); pointer-events: none; }
+    .tactil #ayuda { display: none; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span class="chip" id="puntos">🍊 0 / 12</span>
+    <span class="chip" id="tiempo">⏱ 60</span>
+  </div>
+
+  <div id="pantalla">
+    <div class="tarjeta">
+      <h1 id="titulo">Capibara Naranjera</h1>
+      <p id="mensaje">Recoge las 12 naranjas de la isla antes de que se acabe el tiempo. ¡Cuidado con el cocodrilo! 🐊</p>
+      <button class="btn" id="jugar">¡Jugar!</button><br>
+      <a class="link" href="/">← Volver al botón feliz</a>
+    </div>
+  </div>
+
+  <div id="joystick"><div id="palanca"></div></div>
+  <button id="salto">SALTAR</button>
+  <div id="ayuda">Flechas o WASD para moverte · Espacio para saltar</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  {
+    const TOTAL = 12, DURACION = 60, RADIO_ISLA = 28;
+    const esTactil = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+    if (esTactil) document.body.classList.add("tactil");
+
+    // ---------- Escena ----------
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x8fd3f4);
+    scene.fog = new THREE.Fog(0x8fd3f4, 45, 110);
+
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa66, 0.7));
+    const sol = new THREE.DirectionalLight(0xfff2dd, 0.9);
+    sol.position.set(20, 35, 15);
+    sol.castShadow = true;
+    sol.shadow.mapSize.set(1024, 1024);
+    Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40 });
+    scene.add(sol);
+
+    const mat = c => new THREE.MeshLambertMaterial({ color: c });
+
+    // Agua
+    const agua = new THREE.Mesh(new THREE.CircleGeometry(200, 48), mat(0x3fa7d6));
+    agua.rotation.x = -Math.PI / 2; agua.position.y = -0.6;
+    scene.add(agua);
+    // Arena
+    const arena = new THREE.Mesh(new THREE.CylinderGeometry(RADIO_ISLA + 3, RADIO_ISLA + 4, 1, 48), mat(0xf4d58d));
+    arena.position.y = -0.55; arena.receiveShadow = true;
+    scene.add(arena);
+    // Pasto
+    const pasto = new THREE.Mesh(new THREE.CylinderGeometry(RADIO_ISLA, RADIO_ISLA + 0.5, 1, 48), mat(0x7cc35a));
+    pasto.position.y = -0.45; pasto.receiveShadow = true;
+    scene.add(pasto);
+
+    // Árboles y rocas (obstáculos)
+    const obstaculos = [];
+    function arbol(x, z) {
+      const g = new THREE.Group();
+      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2.2, 8), mat(0x8b5a2b));
+      tronco.position.y = 1.1;
+      const copa = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.2, 8), mat(0x2f8f46));
+      copa.position.y = 3.6;
+      [tronco, copa].forEach(m => { m.castShadow = true; g.add(m); });
+      g.position.set(x, 0, z); scene.add(g);
+      obstaculos.push({ x, z, r: 0.9 });
+    }
+    function roca(x, z, s) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s), mat(0x9a9a9a));
+      m.position.set(x, s * 0.5, z); m.castShadow = true; scene.add(m);
+      obstaculos.push({ x, z, r: s * 0.9 });
+    }
+    const azar = (a, b) => a + Math.random() * (b - a);
+    function puntoLibre(minDist = 3) {
+      for (let i = 0; i < 200; i++) {
+        const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (RADIO_ISLA - 3);
+        const x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+        if (Math.hypot(x, z) < 4) continue;
+        if (obstaculos.every(o => Math.hypot(o.x - x, o.z - z) > o.r + minDist)) return { x, z };
+      }
+      return { x: 5, z: 5 };
+    }
+    for (let i = 0; i < 16; i++) { const p = puntoLibre(2.5); arbol(p.x, p.z); }
+    for (let i = 0; i < 8; i++) { const p = puntoLibre(2); roca(p.x, p.z, azar(0.6, 1.2)); }
+
+    // ---------- Capibara ----------
+    const capi = new THREE.Group();
+    const cafe = mat(0xa0673a), cafeOsc = mat(0x6e4424), negro = mat(0x222222);
+    const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), cafe);
+    cuerpo.scale.set(0.9, 0.75, 1.3); cuerpo.position.y = 1;
+    const cabeza = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 1.0), cafe);
+    cabeza.position.set(0, 1.45, 1.25);
+    const hocico = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.4), cafeOsc);
+    hocico.position.set(0, 1.35, 1.85);
+    const ojo1 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), negro);
+    ojo1.position.set(0.3, 1.65, 1.6);
+    const ojo2 = ojo1.clone(); ojo2.position.x = -0.3;
+    const oreja1 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), cafeOsc);
+    oreja1.position.set(0.35, 1.9, 1.0);
+    const oreja2 = oreja1.clone(); oreja2.position.x = -0.35;
+    const patas = [];
+    [[0.45, 0.7], [-0.45, 0.7], [0.45, -0.7], [-0.45, -0.7]].forEach(([x, z]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.6, 8), cafeOsc);
+      p.position.set(x, 0.3, z); patas.push(p); capi.add(p);
+    });
+    // Naranja en la cabeza, por tradición capibara
+    const sombrero = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), mat(0xff8c1a));
+    sombrero.position.set(0, 2.05, 1.2);
+    [cuerpo, cabeza, hocico, ojo1, ojo2, oreja1, oreja2, sombrero].forEach(m => capi.add(m));
+    capi.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    scene.add(capi);
+
+    // ---------- Cocodrilo ----------
+    const coco = new THREE.Group();
+    const verde = mat(0x3d7a3a), verdeOsc = mat(0x2c5a2a);
+    const cuerpoC = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 3), verde);
+    cuerpoC.position.y = 0.4;
+    const bocaC = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 1.4), verdeOsc);
+    bocaC.position.set(0, 0.35, 2.1);
+    const colaC = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2, 8), verde);
+    colaC.rotation.x = -Math.PI / 2; colaC.position.set(0, 0.35, -2.4);
+    const ojoC1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), mat(0xffee55));
+    ojoC1.position.set(0.3, 0.8, 1.3);
+    const ojoC2 = ojoC1.clone(); ojoC2.position.x = -0.3;
+    [cuerpoC, bocaC, colaC, ojoC1, ojoC2].forEach(m => { m.castShadow = true; coco.add(m); });
+    scene.add(coco);
+
+    // ---------- Naranjas ----------
+    let naranjas = [];
+    const geoNaranja = new THREE.SphereGeometry(0.45, 14, 14);
+    const matNaranja = mat(0xff8c1a), matHoja = mat(0x2f8f46);
+    function crearNaranjas() {
+      naranjas.forEach(n => scene.remove(n));
+      naranjas = [];
+      for (let i = 0; i < TOTAL; i++) {
+        const p = puntoLibre(1.5);
+        const n = new THREE.Group();
+        const bola = new THREE.Mesh(geoNaranja, matNaranja); bola.castShadow = true;
+        const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, 0.12), matHoja);
+        hoja.position.set(0.1, 0.45, 0);
+        n.add(bola, hoja);
+        n.position.set(p.x, 1, p.z);
+        n.userData.fase = Math.random() * 6;
+        scene.add(n); naranjas.push(n);
+      }
+    }
+
+    // ---------- Controles ----------
+    const teclas = {};
+    addEventListener("keydown", e => {
+      teclas[e.key.toLowerCase()] = true;
+      if (e.key === " ") { saltar(); e.preventDefault(); }
+    });
+    addEventListener("keyup", e => { teclas[e.key.toLowerCase()] = false; });
+
+    const joy = { x: 0, y: 0, id: null };
+    const joyEl = document.getElementById("joystick"), palanca = document.getElementById("palanca");
+    function moverJoy(t) {
+      const r = joyEl.getBoundingClientRect();
+      let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+      const max = r.width / 2, d = Math.hypot(dx, dy);
+      if (d > max) { dx *= max / d; dy *= max / d; }
+      palanca.style.transform = `translate(${dx}px, ${dy}px)`;
+      joy.x = dx / max; joy.y = dy / max;
+    }
+    joyEl.addEventListener("touchstart", e => { const t = e.changedTouches[0]; joy.id = t.identifier; moverJoy(t); e.preventDefault(); }, { passive: false });
+    joyEl.addEventListener("touchmove", e => {
+      for (const t of e.changedTouches) if (t.identifier === joy.id) moverJoy(t);
+      e.preventDefault();
+    }, { passive: false });
+    const soltar = e => {
+      for (const t of e.changedTouches) if (t.identifier === joy.id) {
+        joy.id = null; joy.x = joy.y = 0; palanca.style.transform = "";
+      }
+    };
+    joyEl.addEventListener("touchend", soltar); joyEl.addEventListener("touchcancel", soltar);
+    document.getElementById("salto").addEventListener("touchstart", e => { saltar(); e.preventDefault(); }, { passive: false });
+
+    // ---------- Estado del juego ----------
+    let jugando = false, puntos = 0, restante = DURACION, velY = 0, enSuelo = true, paso = 0, inmune = 0;
+    const elPuntos = document.getElementById("puntos"), elTiempo = document.getElementById("tiempo");
+    const pantalla = document.getElementById("pantalla");
+
+    function saltar() { if (jugando && enSuelo) { velY = 9; enSuelo = false; } }
+
+    function iniciar() {
+      puntos = 0; restante = DURACION; velY = 0; enSuelo = true; inmune = 0;
+      capi.position.set(0, 0, 0); capi.rotation.y = 0;
+      coco.position.set(-18, 0, -18);
+      crearNaranjas();
+      actualizarHud();
+      pantalla.classList.add("oculta");
+      jugando = true;
+    }
+    function terminar(gano) {
+      jugando = false;
+      document.getElementById("titulo").textContent = gano ? "¡Ganaste! 🎉" : (restante <= 0 ? "¡Se acabó el tiempo!" : "¡Te atrapó el cocodrilo! 🐊");
+      document.getElementById("mensaje").textContent = gano
+        ? `Recogiste las ${TOTAL} naranjas con ${Math.ceil(restante)} segundos de sobra. Capibara feliz 🧡`
+        : `Recogiste ${puntos} de ${TOTAL} naranjas. ¿Otra vez?`;
+      document.getElementById("jugar").textContent = "Jugar otra vez";
+      pantalla.classList.remove("oculta");
+    }
+    function actualizarHud() {
+      elPuntos.textContent = `🍊 ${puntos} / ${TOTAL}`;
+      elTiempo.textContent = `⏱ ${Math.ceil(restante)}`;
+    }
+    document.getElementById("jugar").addEventListener("click", iniciar);
+
+    // ---------- Bucle ----------
+    const reloj = new THREE.Clock();
+    const camPos = new THREE.Vector3(0, 8, -12);
+    function bucle() {
+      requestAnimationFrame(bucle);
+      const dt = Math.min(reloj.getDelta(), 0.05);
+      const t = reloj.elapsedTime;
+
+      if (jugando) {
+        // Movimiento (relativo a la cámara: arriba = alejarse de la cámara)
+        let ix = 0, iz = 0;
+        if (teclas["arrowup"] || teclas["w"]) iz += 1;
+        if (teclas["arrowdown"] || teclas["s"]) iz -= 1;
+        if (teclas["arrowleft"] || teclas["a"]) ix += 1;
+        if (teclas["arrowright"] || teclas["d"]) ix -= 1;
+        ix += -joy.x; iz += -joy.y;
+        const mag = Math.min(1, Math.hypot(ix, iz));
+        if (mag > 0.1) {
+          const camDir = new THREE.Vector3().subVectors(capi.position, camera.position);
+          camDir.y = 0; camDir.normalize();
+          const lado = new THREE.Vector3(camDir.z, 0, -camDir.x);
+          const dir = camDir.multiplyScalar(iz).add(lado.multiplyScalar(ix)).normalize();
+          const vel = 7 * mag;
+          let nx = capi.position.x + dir.x * vel * dt, nz = capi.position.z + dir.z * vel * dt;
+          for (const o of obstaculos) {
+            const d = Math.hypot(nx - o.x, nz - o.z), min = o.r + 0.8;
+            if (d < min) { nx = o.x + (nx - o.x) / d * min; nz = o.z + (nz - o.z) / d * min; }
+          }
+          const dc = Math.hypot(nx, nz);
+          if (dc > RADIO_ISLA - 1) { nx *= (RADIO_ISLA - 1) / dc; nz *= (RADIO_ISLA - 1) / dc; }
+          capi.position.x = nx; capi.position.z = nz;
+          const objetivo = Math.atan2(dir.x, dir.z);
+          let dif = objetivo - capi.rotation.y;
+          dif = Math.atan2(Math.sin(dif), Math.cos(dif));
+          capi.rotation.y += dif * Math.min(1, dt * 12);
+          paso += dt * 14 * mag;
+          patas.forEach((p, i) => p.rotation.x = Math.sin(paso + (i % 2 ? Math.PI : 0)) * 0.6);
+        } else {
+          patas.forEach(p => p.rotation.x *= 0.8);
+        }
+
+        // Salto
+        velY -= 25 * dt;
+        capi.position.y += velY * dt;
+        if (capi.position.y <= 0) { capi.position.y = 0; velY = 0; enSuelo = true; }
+
+        // Naranjas
+        for (let i = naranjas.length - 1; i >= 0; i--) {
+          const n = naranjas[i];
+          if (Math.hypot(n.position.x - capi.position.x, n.position.z - capi.position.z) < 1.5 && capi.position.y < 2) {
+            scene.remove(n); naranjas.splice(i, 1); puntos++;
+            actualizarHud();
+            if (puntos >= TOTAL) { terminar(true); break; }
+          }
+        }
+
+        // Cocodrilo: persigue, cada vez un poco más rápido
+        const vc = 2.6 + (DURACION - restante) * 0.04;
+        const dx = capi.position.x - coco.position.x, dz = capi.position.z - coco.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.01) {
+          coco.position.x += dx / dist * vc * dt;
+          coco.position.z += dz / dist * vc * dt;
+          coco.rotation.y = Math.atan2(dx, dz);
+        }
+        colaC.rotation.y = Math.sin(t * 8) * 0.3;
+        bocaC.rotation.x = -Math.abs(Math.sin(t * 4)) * 0.25;
+        if (dist < 1.8 && capi.position.y < 1 && jugando) terminar(false);
+
+        restante -= dt;
+        if (jugando) { if (restante <= 0) { restante = 0; terminar(false); } actualizarHud(); }
+      }
+
+      // Naranjas flotando
+      naranjas.forEach(n => {
+        n.position.y = 1 + Math.sin(t * 2 + n.userData.fase) * 0.25;
+        n.rotation.y += dt * 1.5;
+      });
+
+      // Cámara en tercera persona
+      const deseada = capi.position.clone().add(new THREE.Vector3(0, innerWidth < innerHeight ? 14 : 10, innerWidth < innerHeight ? -16 : -13));
+      if (!jugando) deseada.set(Math.sin(t * 0.2) * 30, 18, Math.cos(t * 0.2) * 30);
+      camPos.lerp(deseada, Math.min(1, dt * (jugando ? 3 : 1)));
+      camera.position.copy(camPos);
+      camera.lookAt(jugando ? capi.position.clone().add(new THREE.Vector3(0, 1.5, 0)) : new THREE.Vector3(0, 0, 0));
+
+      renderer.render(scene, camera);
+    }
+    crearNaranjas();
+    coco.position.set(-18, 0, -18);
+    bucle();
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  }
+  </script>
+</body>
+</html>
