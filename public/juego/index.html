@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Capibara vs. Cocodrilos</title>
+  <meta name="theme-color" content="#1a1030">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Capibara">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --rosa: #ff3d8b; --naranja: #ff9a3c; --morado: #6b2bd9; --cian: #2de2e6; --osc: #120b22; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; background: var(--osc); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    body { font: 500 16px/1.4 "Inter", system-ui, sans-serif; }
+    canvas { display: block; position: fixed; inset: 0; }
+    .anton { font-family: "Anton", "Impact", sans-serif; text-transform: uppercase; letter-spacing: 1px; font-weight: 400; }
+    .oculto { display: none !important; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* ---------- Carga ---------- */
+    #carga { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; padding: max(28px, env(safe-area-inset-bottom)) 6vw;
+      background: radial-gradient(120% 80% at 70% 20%, #ff6a3d 0%, #d92d7a 35%, #4a1a8a 70%, #120b22 100%); transition: opacity .6s; }
+    #carga.fuera { opacity: 0; pointer-events: none; }
+    #carga .logo { position: absolute; top: 18%; left: 6vw; right: 6vw; }
+    .logo h1 { font-size: clamp(3rem, 13vw, 7.5rem); line-height: .86; text-shadow: 0 6px 0 rgba(0,0,0,.25); }
+    .logo h1 em { font-style: normal; display: block; background: linear-gradient(90deg, #ffe066, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .logo p { margin-top: 10px; font-weight: 700; letter-spacing: 4px; font-size: .8rem; opacity: .85; }
+    #carga-paso { font-weight: 700; font-size: .9rem; margin-bottom: 8px; }
+    #carga-barra { height: 6px; background: rgba(255,255,255,.2); border-radius: 6px; overflow: hidden; }
+    #carga-relleno { height: 100%; width: 0%; background: linear-gradient(90deg, #ffe066, #ff9a3c, #ff3d8b); transition: width .3s; }
+    #carga-tip { margin-top: 14px; font-size: .85rem; opacity: .8; max-width: 560px; min-height: 2.6em; }
+
+    /* ---------- Menús ---------- */
+    .capa { position: fixed; inset: 0; z-index: 20; display: flex; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); overflow-y: auto; }
+    #menu { background: linear-gradient(90deg, rgba(18,11,34,.92) 0%, rgba(18,11,34,.55) 45%, rgba(18,11,34,0) 75%); align-items: center; }
+    .col-menu { width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
+    #menu .logo h1 { font-size: clamp(2.6rem, 9vw, 4.6rem); }
+    #menu .logo { margin-bottom: 8px; }
+    .perfil { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 10px 12px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--naranja), var(--rosa)); display: grid; place-items: center; font-size: 1.4rem; flex: none; }
+    .perfil input { background: transparent; border: none; border-bottom: 1px dashed rgba(255,255,255,.4); color: #fff; font: 700 1.05rem "Inter", sans-serif; width: 100%; padding: 2px 0; outline: none; user-select: text; -webkit-user-select: text; }
+    .perfil small { display: block; opacity: .7; font-size: .78rem; margin-top: 2px; }
+    .bm { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 13px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06); font-family: "Anton", sans-serif; font-size: 1.35rem; letter-spacing: 1px; text-transform: uppercase; transition: background .15s, transform .15s; }
+    .bm:hover, .bm:focus-visible { background: rgba(255,255,255,.14); transform: translateX(4px); outline: none; }
+    .bm.principal { background: linear-gradient(90deg, var(--rosa), var(--naranja)); border: none; font-size: 1.6rem; box-shadow: 0 10px 30px rgba(255,61,139,.35); }
+    .bm span { max-width: 62%; text-align: right; font-family: "Inter", sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: .85; }
+    .enlace { color: #fff; opacity: .75; font-size: .85rem; font-weight: 700; margin-top: 4px; }
+
+    .panel { position: fixed; z-index: 30; inset: 0; background: rgba(10,6,20,.78); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .caja { width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: linear-gradient(160deg, #241443, #160d2a); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .caja h2 { font-size: 2rem; margin-bottom: 12px; }
+    .caja p { opacity: .85; margin-bottom: 12px; font-size: .95rem; }
+    .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .seg { display: flex; background: rgba(255,255,255,.08); border-radius: 10px; padding: 3px; }
+    .seg button { border: none; background: transparent; padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: .85rem; }
+    .seg button.sel { background: linear-gradient(90deg, var(--rosa), var(--naranja)); }
+    input[type=range] { width: 140px; accent-color: var(--rosa); }
+    .rank { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    .rank td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .rank td:first-child { width: 2em; opacity: .6; font-weight: 900; }
+    .rank td:last-child { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rank tr.yo td { color: #ffe066; }
+    .cerrar { margin-top: 16px; width: 100%; padding: 12px; border-radius: 12px; border: none; background: rgba(255,255,255,.1); font-weight: 900; }
+    .pasos { padding-left: 20px; margin-bottom: 12px; } .pasos li { margin-bottom: 6px; }
+
+    @media (max-height: 520px) {
+      #menu { align-items: flex-start; }
+      #menu .logo h1 { font-size: 2.1rem; } #menu .logo p { display: none; } #menu .logo { margin-bottom: 0; }
+      .col-menu { gap: 7px; } .bm { padding: 9px 14px; font-size: 1.15rem; } .bm.principal { font-size: 1.3rem; }
+    }
+    /* ---------- HUD ---------- */
+    #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+    #hud-izq { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); width: min(40vw, 240px); }
+    .nombre-hud { font-weight: 900; font-size: .8rem; text-shadow: 0 1px 3px #000; margin-bottom: 4px; }
+    .barra { height: 10px; background: rgba(0,0,0,.45); border-radius: 2px; overflow: hidden; transform: skewX(-12deg); border: 1px solid rgba(255,255,255,.35); }
+    .barra div { height: 100%; transition: width .2s; }
+    #vida { background: linear-gradient(90deg, #3ddc84, #a3f07a); width: 100%; }
+    #vida.baja { background: linear-gradient(90deg, #ff3d3d, #ff8a3d); }
+    #hud-der { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); text-align: right; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+    #puntos { font-size: 2.1rem; line-height: 1; }
+    #oleada { font-weight: 900; font-size: .8rem; margin-top: 2px; letter-spacing: .5px; }
+    #b-pausa { pointer-events: auto; position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.3); font-weight: 900; }
+    #jefe { position: absolute; top: max(62px, calc(env(safe-area-inset-top) + 50px)); left: 50%; transform: translateX(-50%); width: min(60vw, 420px); text-align: center; }
+    #jefe .anton { font-size: 1rem; text-shadow: 0 2px 4px #000; }
+    #jefe-vida { background: linear-gradient(90deg, #ff3d8b, #ff9a3c); width: 100%; }
+    #arma { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+    .ranura { width: 58px; padding: 6px 0 4px; text-align: center; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; opacity: .6; transition: all .15s; }
+    .ranura.sel { opacity: 1; border-color: #ffe066; background: rgba(255,154,60,.3); transform: translateY(-4px); }
+    .ranura.vacia { filter: grayscale(1); opacity: .3; }
+    .ranura b { display: block; font-size: 1.5rem; line-height: 1.1; }
+    .ranura small { font-weight: 900; font-size: .7rem; font-variant-numeric: tabular-nums; }
+    #arma-nombre { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); width: 100%; text-align: center; font-size: 1.2rem; text-shadow: 0 2px 6px #000; opacity: 0; transition: opacity .3s; }
+    #arma-nombre.ver { opacity: 1; }
+    #mira { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+    #mira i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; border-radius: 2px; }
+    #mira i:nth-child(1) { left: 14px; top: 0; width: 2px; height: 9px; } #mira i:nth-child(2) { left: 14px; bottom: 0; width: 2px; height: 9px; }
+    #mira i:nth-child(3) { top: 14px; left: 0; height: 2px; width: 9px; } #mira i:nth-child(4) { top: 14px; right: 0; height: 2px; width: 9px; }
+    #mira.golpe i { background: #ff3d3d; }
+    #banner { position: absolute; top: 26%; width: 100%; text-align: center; opacity: 0; transition: opacity .4s, transform .4s; transform: translateY(10px); }
+    #banner.ver { opacity: 1; transform: none; }
+    #banner .t { font-size: clamp(2.4rem, 9vw, 4.4rem); background: linear-gradient(90deg, #ffe066, #ff9a3c, #ff3d8b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+    #banner .s { font-weight: 900; text-shadow: 0 2px 6px #000; }
+    #guardando { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: .8rem; text-shadow: 0 1px 3px #000; opacity: 0; transition: opacity .3s; }
+    #guardando.ver { opacity: 1; }
+    #guardando::before { content: ""; width: 16px; height: 16px; border: 3px solid #ffe066; border-right-color: transparent; border-radius: 50%; animation: gira .8s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    #danio { position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(190,0,0,.7) 100%); transition: opacity .35s; }
+    #vineta { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(ellipse at center, transparent 60%, rgba(10,0,20,.45) 100%); }
+
+    /* ---------- Táctil ---------- */
+    #tactil { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+    #joy-base { position: fixed; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.5); display: none; }
+    #joy-palanca { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.85); }
+    .bt { pointer-events: auto; position: fixed; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); display: grid; place-items: center; background: rgba(0,0,0,.3); font-weight: 900; }
+    #b-fuego { right: max(22px, env(safe-area-inset-right)); bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); width: 92px; height: 92px; background: radial-gradient(circle at 35% 30%, rgba(255,61,139,.9), rgba(200,30,90,.85)); font-size: 2rem; }
+    #b-fuego.activo { transform: scale(.92); }
+    #b-salto { right: max(124px, calc(env(safe-area-inset-right) + 110px)); bottom: max(70px, calc(env(safe-area-inset-bottom) + 58px)); width: 62px; height: 62px; font-size: .75rem; }
+    #b-arma { right: max(32px, env(safe-area-inset-right)); bottom: max(200px, calc(env(safe-area-inset-bottom) + 190px)); width: 60px; height: 60px; font-size: 1.6rem; }
+    body:not(.tactil) #tactil { display: none; }
+    #pista { position: absolute; bottom: 92px; width: 100%; text-align: center; font-size: .75rem; font-weight: 700; text-shadow: 0 1px 3px #000; opacity: .8; }
+    .tactil #pista { display: none; }
+    .tactil #arma { bottom: max(14px, env(safe-area-inset-bottom)); }
+    @media (max-height: 460px) { .tactil #arma { left: auto; right: auto; left: 50%; } .ranura { width: 48px; } .ranura b { font-size: 1.2rem; } }
+  </style>
+</head>
+<body>
+  <div id="vineta"></div>
+  <div id="danio"></div>
+
+  <!-- Pantalla de carga -->
+  <div id="carga">
+    <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>ISLA RAPOSA</p></div>
+    <div id="carga-paso">Cargando motor 3D…</div>
+    <div id="carga-barra"><div id="carga-relleno"></div></div>
+    <div id="carga-tip"></div>
+  </div>
+
+  <!-- Menú principal -->
+  <div id="menu" class="capa oculto">
+    <div class="col-menu">
+      <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>ISLA RAPOSA</p></div>
+      <div class="perfil">
+        <div class="avatar">🦫</div>
+        <div style="flex:1">
+          <input id="nombre" maxlength="16" placeholder="Tu nombre" aria-label="Tu nombre de jugador">
+          <small id="stats"></small>
+        </div>
+      </div>
+      <button class="bm oculto" id="m-continuar">Continuar <span id="m-continuar-info"></span></button>
+      <button class="bm principal" id="m-jugar">Nueva partida</button>
+      <button class="bm" id="m-ranking">Ranking familiar <span id="podio"></span></button>
+      <button class="bm" id="m-ajustes">Ajustes <span id="m-calidad"></span></button>
+      <button class="bm" id="m-instalar">Instalar app <span>iPhone y Android</span></button>
+      <a class="enlace" href="/">← Volver al botón feliz</a>
+    </div>
+  </div>
+
+  <!-- Paneles -->
+  <div id="p-ranking" class="panel oculto"><div class="caja">
+    <h2 class="anton">Ranking familiar</h2>
+    <table class="rank"><tbody id="rank-filas"><tr><td></td><td>Cargando…</td><td></td></tr></tbody></table>
+    <p id="rank-nota" style="margin-top:10px;font-size:.8rem"></p>
+    <button class="cerrar" data-cerrar>Cerrar</button>
+  </div></div>
+
+  <div id="p-ajustes" class="panel oculto"><div class="caja">
+    <h2 class="anton">Ajustes</h2>
+    <div class="fila"><span>Gráficos</span><div class="seg" id="aj-calidad"><button data-v="baja">Baja</button><button data-v="media">Media</button><button data-v="alta">Ultra</button></div></div>
+    <div class="fila"><span>Sensibilidad</span><input type="range" id="aj-sens" min="0.4" max="2" step="0.1"></div>
+    <div class="fila"><span>Sonido</span><div class="seg" id="aj-sonido"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+    <p style="margin-top:12px;font-size:.8rem">Ultra activa brillo cinematográfico, sombras finas y pasto denso. Si el celular se calienta o va lento, baja la calidad.</p>
+    <button class="cerrar" data-cerrar>Listo</button>
+  </div></div>
+
+  <div id="p-instalar" class="panel oculto"><div class="caja">
+    <h2 class="anton">Instalar como app</h2>
+    <div id="inst-android">
+      <p><b>Android (Chrome):</b></p>
+      <button class="bm principal oculto" id="b-instalar-ya" style="margin-bottom:12px">Instalar ahora</button>
+      <ol class="pasos"><li>Toca el menú <b>⋮</b> de Chrome.</li><li>Elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</li></ol>
+    </div>
+    <div id="inst-ios">
+      <p><b>iPhone (Safari):</b></p>
+      <ol class="pasos"><li>Abre esta página en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadrado con la flecha).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li></ol>
+    </div>
+    <p style="font-size:.85rem">Se abre a pantalla completa como una app normal, con su ícono, y funciona aunque estés sin internet una vez cargado.</p>
+    <button class="cerrar" data-cerrar>Cerrar</button>
+  </div></div>
+
+  <div id="p-pausa" class="panel oculto"><div class="caja" style="display:flex;flex-direction:column;gap:10px">
+    <h2 class="anton">Pausa</h2>
+    <button class="bm principal" id="pa-seguir">Seguir</button>
+    <button class="bm" id="pa-ajustes">Ajustes</button>
+    <button class="bm" id="pa-salir">Guardar y salir <span>al menú</span></button>
+  </div></div>
+
+  <div id="p-fin" class="panel oculto"><div class="caja" style="display:flex;flex-direction:column;gap:10px">
+    <h2 class="anton" id="fin-titulo">Te comieron</h2>
+    <p id="fin-texto"></p>
+    <table class="rank"><tbody id="fin-rank"></tbody></table>
+    <button class="bm principal" id="fin-otra">Otra vez</button>
+    <button class="bm" id="fin-menu">Menú</button>
+  </div></div>
+
+  <!-- HUD -->
+  <div id="hud" class="oculto">
+    <div id="hud-izq"><div class="nombre-hud" id="hud-nombre">CAPIBARA</div><div class="barra"><div id="vida"></div></div></div>
+    <button id="b-pausa" aria-label="Pausa">II</button>
+    <div id="hud-der"><div id="puntos" class="anton">0</div><div id="oleada">OLEADA 1</div></div>
+    <div id="jefe" class="oculto"><div class="anton">Cocodrilo jefe</div><div class="barra"><div id="jefe-vida"></div></div></div>
+    <div id="mira"><i></i><i></i><i></i><i></i></div>
+    <div id="banner"><div class="t anton"></div><div class="s"></div></div>
+    <div id="arma-nombre" class="anton"></div>
+    <div id="arma"></div>
+    <div id="guardando">Guardando…</div>
+    <div id="pista">WASD moverse · Mouse apuntar (clic fija el puntero) · Clic disparar · 1–4 o rueda cambia arma · Espacio saltar · Esc pausa</div>
+  </div>
+
+  <div id="tactil" class="oculto">
+    <div id="joy-base"><div id="joy-palanca"></div></div>
+    <button class="bt" id="b-arma" aria-label="Cambiar arma">🔄</button>
+    <button class="bt" id="b-salto">SALTA</button>
+    <button class="bt" id="b-fuego" aria-label="Disparar">🔥</button>
+  </div>
+
+  <script>
+    // Mensajes de carga mientras llega el motor 3D
+    window.__tips = [
+      "Las naranjas te curan. Los cocodrilos a veces las sueltan.",
+      "La bazuca de sandías hace daño en área: perfecta para grupos.",
+      "Salta encima de un cocodrilo para aplastarlo.",
+      "Cada 5 oleadas aparece el cocodrilo jefe.",
+      "Las cajas de fruta recargan munición de las armas especiales.",
+      "Tu partida se guarda sola al terminar cada oleada.",
+      "Instala el juego como app desde el menú para jugar a pantalla completa."
+    ];
+    document.getElementById("carga-tip").textContent = __tips[Math.floor(Math.random() * __tips.length)];
+    if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  </script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="juego.js"></script>
+  <script>
+    setTimeout(() => { if (!window.__listo) document.getElementById("carga-paso").textContent = "Sigue cargando… si tarda mucho, revisa tu conexión y recarga."; }, 20000);
+  </script>
+</body>
+</html>

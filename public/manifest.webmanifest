@@ -1,0 +1,20 @@
+{
+  "name": "Capibara vs. Cocodrilos",
+  "short_name": "Capibara",
+  "description": "Defiende la Isla Raposa de los cocodrilos a frutazos.",
+  "id": "/juego/",
+  "start_url": "/juego/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#120b22",
+  "theme_color": "#1a1030",
+  "lang": "es",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

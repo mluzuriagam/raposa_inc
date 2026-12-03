@@ -1,13 +1,16 @@
 {
   "name": "raposa-inc",
-  "version": "1.0.0",
-  "description": "Botón feliz con foto de capibara",
+  "version": "2.0.0",
+  "description": "Botón feliz con foto de capibara + juego Capibara vs. Cocodrilos",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "engines": {
     "node": "22.x"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
   },
   "license": "MIT"
 }
