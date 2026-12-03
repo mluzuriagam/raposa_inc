@@ -19,16 +19,18 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; overflow: hidden; background: var(--osc); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     body { font: 500 16px/1.4 "Inter", system-ui, sans-serif; }
-    canvas { display: block; position: fixed; inset: 0; }
+    body > canvas { display: block; position: fixed; inset: 0; }
     .anton { font-family: "Anton", "Impact", sans-serif; text-transform: uppercase; letter-spacing: 1px; font-weight: 400; }
     .oculto { display: none !important; }
     button { font: inherit; color: inherit; cursor: pointer; }
 
     /* ---------- Carga ---------- */
-    #carga { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; padding: max(28px, env(safe-area-inset-bottom)) 6vw;
+    #carga { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: max(24px, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(6vw, env(safe-area-inset-left));
       background: radial-gradient(120% 80% at 70% 20%, #ff6a3d 0%, #d92d7a 35%, #4a1a8a 70%, #120b22 100%); transition: opacity .6s; }
     #carga.fuera { opacity: 0; pointer-events: none; }
-    #carga .logo { position: absolute; top: 18%; left: 6vw; right: 6vw; }
+    #carga .logo { margin-top: 10vh; }
+    #carga .pie { width: 100%; }
+    @media (max-height: 520px) { #carga .logo { margin-top: 0; } #carga .logo h1 { font-size: clamp(2.2rem, 11vh, 3.6rem); } #carga-tip { margin-top: 8px; min-height: 0; } }
     .logo h1 { font-size: clamp(3rem, 13vw, 7.5rem); line-height: .86; text-shadow: 0 6px 0 rgba(0,0,0,.25); }
     .logo h1 em { font-style: normal; display: block; background: linear-gradient(90deg, #ffe066, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .logo p { margin-top: 10px; font-weight: 700; letter-spacing: 4px; font-size: .8rem; opacity: .85; }
@@ -125,6 +127,31 @@
     #b-salto { right: max(124px, calc(env(safe-area-inset-right) + 110px)); bottom: max(70px, calc(env(safe-area-inset-bottom) + 58px)); width: 62px; height: 62px; font-size: .75rem; }
     #b-arma { right: max(32px, env(safe-area-inset-right)); bottom: max(200px, calc(env(safe-area-inset-bottom) + 190px)); width: 60px; height: 60px; font-size: 1.6rem; }
     body:not(.tactil) #tactil { display: none; }
+    #objetivo { position: absolute; top: max(58px, calc(env(safe-area-inset-top) + 50px)); left: 50%; transform: translateX(-50%); width: min(70vw, 520px); text-align: center; text-shadow: 0 2px 5px #000; }
+    #obj-cap { font-size: .7rem; font-weight: 900; letter-spacing: 2px; color: #ffd23d; text-transform: uppercase; }
+    #obj-txt { font-weight: 900; font-size: 1rem; line-height: 1.25; }
+    #obj-extra { font-weight: 900; font-size: .9rem; color: #2de2e6; font-variant-numeric: tabular-nums; }
+    #obj-extra.urgente { color: #ff4f4f; }
+    #flecha { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; display: grid; place-items: center; font-size: 2rem; color: #ffd23d; text-shadow: 0 0 8px #000; transition: none; }
+    #jefe { top: max(118px, calc(env(safe-area-inset-top) + 108px)) !important; }
+    #dialogo { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); width: min(94vw, 720px); display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px;
+      background: linear-gradient(160deg, rgba(36,20,67,.96), rgba(22,13,42,.96)); border: 1px solid rgba(255,255,255,.2); border-radius: 18px; box-shadow: 0 16px 50px rgba(0,0,0,.6); cursor: pointer; animation: subir .25s ease; }
+    @keyframes subir { from { transform: translate(-50%, 20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+    .dlg-cara { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 2.3rem; background: linear-gradient(135deg, var(--naranja), var(--rosa)); }
+    .dlg-quien { font-size: 1.2rem; color: #ffd23d; }
+    .dlg-texto { font-size: 1rem; line-height: 1.4; margin-top: 2px; min-height: 2.8em; }
+    .dlg-seguir { font-size: .75rem; font-weight: 900; opacity: .6; margin-top: 6px; text-align: right; }
+    @media (max-height: 460px) { .dlg-cara { width: 46px; height: 46px; font-size: 1.6rem; } .dlg-texto { font-size: .9rem; min-height: 0; } #dialogo { padding: 10px 14px; } }
+    #minimapa { display: block; width: 120px; height: 120px; margin-top: 10px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); box-shadow: 0 4px 14px rgba(0,0,0,.5); background: #1b2433; }
+    #veloc { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); text-align: right; text-shadow: 0 2px 6px #000; }
+    #veloc b { display: block; font-size: 3rem; line-height: 1; } #veloc span { font-weight: 900; font-size: .8rem; } #veloc small { display: block; font-weight: 900; font-size: .9rem; color: #2de2e6; margin-top: 4px; }
+    .tactil #veloc { top: max(70px, env(safe-area-inset-top)); transform: none; } .tactil #veloc b { font-size: 2rem; }
+    #aviso { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 110px); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.3); padding: 8px 16px; border-radius: 10px; font-weight: 900; font-size: .9rem; white-space: nowrap; }
+    .tactil #aviso { bottom: auto; top: max(110px, calc(env(safe-area-inset-top) + 100px)); }
+    #b-accion { right: max(124px, calc(env(safe-area-inset-right) + 112px)); bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); width: 70px; height: 70px; font-size: 1.5rem; background: rgba(45,226,230,.85); line-height: 1; }
+    #b-accion small { display: block; font-size: .55rem; margin-top: 2px; }
+    .bt small { font-family: "Inter", sans-serif; }
+    @media (max-height: 460px) { #minimapa { width: 92px; height: 92px; margin-top: 6px; } }
     #pista { position: absolute; bottom: 92px; width: 100%; text-align: center; font-size: .75rem; font-weight: 700; text-shadow: 0 1px 3px #000; opacity: .8; }
     .tactil #pista { display: none; }
     .tactil #arma { bottom: max(14px, env(safe-area-inset-bottom)); }
@@ -137,16 +164,18 @@
 
   <!-- Pantalla de carga -->
   <div id="carga">
-    <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>ISLA RAPOSA</p></div>
-    <div id="carga-paso">Cargando motor 3D…</div>
-    <div id="carga-barra"><div id="carga-relleno"></div></div>
-    <div id="carga-tip"></div>
+    <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>CIUDAD RAPOSA</p></div>
+    <div class="pie">
+      <div id="carga-paso">Cargando motor 3D…</div>
+      <div id="carga-barra"><div id="carga-relleno"></div></div>
+      <div id="carga-tip"></div>
+    </div>
   </div>
 
   <!-- Menú principal -->
   <div id="menu" class="capa oculto">
     <div class="col-menu">
-      <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>ISLA RAPOSA</p></div>
+      <div class="logo"><h1 class="anton">Capibara<em>vs. Cocodrilos</em></h1><p>CIUDAD RAPOSA</p></div>
       <div class="perfil">
         <div class="avatar">🦫</div>
         <div style="flex:1">
@@ -154,8 +183,9 @@
           <small id="stats"></small>
         </div>
       </div>
-      <button class="bm oculto" id="m-continuar">Continuar <span id="m-continuar-info"></span></button>
-      <button class="bm principal" id="m-jugar">Nueva partida</button>
+      <button class="bm principal" id="m-historia">Historia <span id="m-historia-info">Capítulo 1</span></button>
+      <button class="bm oculto" id="m-continuar">Continuar supervivencia <span id="m-continuar-info"></span></button>
+      <button class="bm" id="m-jugar">Supervivencia <span>Oleadas sin fin</span></button>
       <button class="bm" id="m-ranking">Ranking familiar <span id="podio"></span></button>
       <button class="bm" id="m-ajustes">Ajustes <span id="m-calidad"></span></button>
       <button class="bm" id="m-instalar">Instalar app <span>iPhone y Android</span></button>
@@ -195,6 +225,10 @@
     <button class="cerrar" data-cerrar>Cerrar</button>
   </div></div>
 
+  <div id="dialogo" class="oculto">
+    <div class="dlg-cara" id="dlg-cara"></div>
+    <div class="dlg-cuerpo"><div class="dlg-quien anton" id="dlg-quien"></div><div class="dlg-texto" id="dlg-texto"></div><div class="dlg-seguir">Toca para seguir ▸</div></div>
+  </div>
   <div id="p-pausa" class="panel oculto"><div class="caja" style="display:flex;flex-direction:column;gap:10px">
     <h2 class="anton">Pausa</h2>
     <button class="bm principal" id="pa-seguir">Seguir</button>
@@ -212,21 +246,26 @@
 
   <!-- HUD -->
   <div id="hud" class="oculto">
-    <div id="hud-izq"><div class="nombre-hud" id="hud-nombre">CAPIBARA</div><div class="barra"><div id="vida"></div></div></div>
+    <div id="hud-izq"><div class="nombre-hud" id="hud-nombre">CAPIBARA</div><div class="barra"><div id="vida"></div></div><canvas id="minimapa" width="240" height="240"></canvas></div>
+    <div id="veloc" class="oculto"><b id="veloc-n" class="anton">0</b><span id="veloc-u">km/h</span><small id="altimetro"></small></div>
+    <div id="aviso" class="oculto"></div>
     <button id="b-pausa" aria-label="Pausa">II</button>
     <div id="hud-der"><div id="puntos" class="anton">0</div><div id="oleada">OLEADA 1</div></div>
-    <div id="jefe" class="oculto"><div class="anton">Cocodrilo jefe</div><div class="barra"><div id="jefe-vida"></div></div></div>
+    <div id="objetivo" class="oculto"><div id="obj-cap"></div><div id="obj-txt"></div><div id="obj-extra"></div></div>
+    <div id="flecha" class="oculto">➤</div>
+    <div id="jefe" class="oculto"><div class="anton" id="jefe-nombre">Cocodrilo jefe</div><div class="barra"><div id="jefe-vida"></div></div></div>
     <div id="mira"><i></i><i></i><i></i><i></i></div>
     <div id="banner"><div class="t anton"></div><div class="s"></div></div>
     <div id="arma-nombre" class="anton"></div>
     <div id="arma"></div>
     <div id="guardando">Guardando…</div>
-    <div id="pista">WASD moverse · Mouse apuntar (clic fija el puntero) · Clic disparar · 1–4 o rueda cambia arma · Espacio saltar · Esc pausa</div>
+    <div id="pista">WASD moverse · Mouse apuntar (clic fija el puntero) · Clic disparar · 1–4 cambia arma · E robar/bajar · Shift turbo · Esc pausa</div>
   </div>
 
   <div id="tactil" class="oculto">
     <div id="joy-base"><div id="joy-palanca"></div></div>
     <button class="bt" id="b-arma" aria-label="Cambiar arma">🔄</button>
+    <button class="bt oculto" id="b-accion">🚗<small>ROBAR</small></button>
     <button class="bt" id="b-salto">SALTA</button>
     <button class="bt" id="b-fuego" aria-label="Disparar">🔥</button>
   </div>
@@ -234,13 +273,17 @@
   <script>
     // Mensajes de carga mientras llega el motor 3D
     window.__tips = [
+      "Acércate a cualquier auto y toca ROBAR para manejarlo.",
+      "En el aeropuerto hay avionetas: róbate una, acelera por la pista y tira hacia arriba para despegar.",
+      "Atropellar cocodrilos con el auto también cuenta puntos.",
       "Las naranjas te curan. Los cocodrilos a veces las sueltan.",
       "La bazuca de sandías hace daño en área: perfecta para grupos.",
       "Salta encima de un cocodrilo para aplastarlo.",
       "Cada 5 oleadas aparece el cocodrilo jefe.",
       "Las cajas de fruta recargan munición de las armas especiales.",
       "Tu partida se guarda sola al terminar cada oleada.",
-      "Instala el juego como app desde el menú para jugar a pantalla completa."
+      "Instala el juego como app desde el menú para jugar a pantalla completa.",
+      "Para aterrizar: baja la velocidad, nivela las alas y toca la pista suavecito."
     ];
     document.getElementById("carga-tip").textContent = __tips[Math.floor(Math.random() * __tips.length)];
     if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
